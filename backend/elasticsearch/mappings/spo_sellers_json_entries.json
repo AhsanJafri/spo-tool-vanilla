@@ -1,0 +1,74 @@
+{
+  "settings": {
+    "number_of_shards": 3,
+    "number_of_replicas": 1,
+    "refresh_interval": "5s",
+    "analysis": {
+      "normalizer": {
+        "lowercase_normalizer": {
+          "type": "custom",
+          "filter": ["lowercase"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "ssp_domain": {
+        "type": "keyword",
+        "normalizer": "lowercase_normalizer",
+        "doc_values": true
+      },
+      "seller_id": {
+        "type": "keyword",
+        "doc_values": true
+      },
+      "seller_type": {
+        "type": "keyword",
+        "doc_values": true
+      },
+      "name": {
+        "type": "text",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
+      "domain": {
+        "type": "keyword",
+        "normalizer": "lowercase_normalizer",
+        "doc_values": true
+      },
+      "is_confidential": {
+        "type": "boolean"
+      },
+      "is_passthrough": {
+        "type": "boolean"
+      },
+      "comment": {
+        "type": "text",
+        "index": false
+      },
+      "contact_email": {
+        "type": "keyword"
+      },
+      "contact_address": {
+        "type": "text",
+        "index": false
+      },
+      "version": {
+        "type": "keyword"
+      },
+      "crawled_at": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "ext": {
+        "type": "object",
+        "enabled": false
+      }
+    }
+  }
+}

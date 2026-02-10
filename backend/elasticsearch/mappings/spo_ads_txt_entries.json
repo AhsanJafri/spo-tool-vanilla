@@ -1,0 +1,69 @@
+{
+  "settings": {
+    "number_of_shards": 3,
+    "number_of_replicas": 1,
+    "refresh_interval": "5s",
+    "analysis": {
+      "normalizer": {
+        "lowercase_normalizer": {
+          "type": "custom",
+          "filter": ["lowercase"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "publisher_domain": {
+        "type": "keyword",
+        "normalizer": "lowercase_normalizer",
+        "doc_values": true
+      },
+      "ssp_domain": {
+        "type": "keyword",
+        "normalizer": "lowercase_normalizer",
+        "doc_values": true
+      },
+      "seller_id": {
+        "type": "keyword",
+        "doc_values": true
+      },
+      "relationship": {
+        "type": "keyword",
+        "doc_values": true
+      },
+      "cert_authority_id": {
+        "type": "keyword"
+      },
+      "raw_line": {
+        "type": "text",
+        "index": false
+      },
+      "line_number": {
+        "type": "integer"
+      },
+      "owner_domain": {
+        "type": "keyword",
+        "normalizer": "lowercase_normalizer"
+      },
+      "manager_domain": {
+        "type": "keyword",
+        "normalizer": "lowercase_normalizer"
+      },
+      "crawled_at": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "is_variable": {
+        "type": "boolean"
+      },
+      "is_comment": {
+        "type": "boolean"
+      },
+      "ext": {
+        "type": "object",
+        "enabled": false
+      }
+    }
+  }
+}

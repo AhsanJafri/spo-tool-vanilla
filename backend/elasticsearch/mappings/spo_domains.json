@@ -1,0 +1,67 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 1,
+    "refresh_interval": "30s"
+  },
+  "mappings": {
+    "properties": {
+      "domain": {
+        "type": "keyword",
+        "doc_values": true
+      },
+      "type": {
+        "type": "keyword",
+        "doc_values": true
+      },
+      "ads_txt_present": {
+        "type": "boolean"
+      },
+      "ads_txt_entry_count": {
+        "type": "integer"
+      },
+      "ads_txt_direct_count": {
+        "type": "integer"
+      },
+      "ads_txt_reseller_count": {
+        "type": "integer"
+      },
+      "sellers_json_present": {
+        "type": "boolean"
+      },
+      "sellers_json_entry_count": {
+        "type": "integer"
+      },
+      "sellers_json_version": {
+        "type": "keyword"
+      },
+      "owner_domain": {
+        "type": "keyword"
+      },
+      "manager_domain": {
+        "type": "keyword"
+      },
+      "known_aliases": {
+        "type": "keyword"
+      },
+      "is_walled_garden": {
+        "type": "boolean"
+      },
+      "first_crawled_at": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "last_crawled_at": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "crawl_status": {
+        "type": "keyword"
+      },
+      "crawl_error": {
+        "type": "text",
+        "index": false
+      }
+    }
+  }
+}

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SPO Tool</title>
+
+    <!-- CSS - loaded in dependency order -->
+    <link rel="stylesheet" href="css/variables.css" />
+    <link rel="stylesheet" href="css/reset.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/chain-walker.css" />
+    <link rel="stylesheet" href="css/duplicate-paths.css" />
+    <link rel="stylesheet" href="css/density.css" />
+    <link rel="stylesheet" href="css/ssp-optimizer.css" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-layout">
+        <!-- ============ Sidebar ============ -->
+        <aside class="app-sidebar">
+          <!-- Logo / Brand -->
+          <div class="sidebar-brand">
+            <div class="brand-row">
+              <div class="brand-logo">
+                <svg class="brand-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="5" r="2"/>
+                  <circle cx="5" cy="19" r="2"/>
+                  <circle cx="19" cy="19" r="2"/>
+                  <line x1="12" y1="7" x2="5" y2="17"/>
+                  <line x1="12" y1="7" x2="19" y2="17"/>
+                  <line x1="5" y1="19" x2="19" y2="19"/>
+                </svg>
+              </div>
+              <div>
+                <h2>SPO Tool</h2>
+                <span class="brand-subtitle">Supply Chain</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation -->
+          <nav class="sidebar-nav">
+            <div class="nav-section-label">Supply Chain Explorer</div>
+            <ul>
+              <li>
+                <a class="nav-item" data-route="chain-verification" href="#chain-verification">
+                  <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                  </svg>
+                  <span class="nav-label">Chain Verification</span>
+                  <span class="nav-badge" data-badge="chain-verification" style="display:none;">
+                    <svg class="badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                      <line x1="12" y1="9" x2="12" y2="13"/>
+                      <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span class="badge-count">0</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a class="nav-item" data-route="duplicate-paths" href="#duplicate-paths">
+                  <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="6" y1="3" x2="6" y2="15"/>
+                    <circle cx="18" cy="6" r="3"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <path d="M18 9a9 9 0 0 1-9 9"/>
+                  </svg>
+                  <span class="nav-label">Duplicate Paths</span>
+                  <span class="nav-badge" data-badge="duplicate-paths" style="display:none;">
+                    <svg class="badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                      <line x1="12" y1="9" x2="12" y2="13"/>
+                      <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span class="badge-count">0</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a class="nav-item" data-route="publisher-density" href="#publisher-density">
+                  <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                  </svg>
+                  <span class="nav-label">Publisher Density</span>
+                  <span class="nav-badge" data-badge="publisher-density" style="display:none;">
+                    <svg class="badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                      <line x1="12" y1="9" x2="12" y2="13"/>
+                      <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span class="badge-count">0</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a class="nav-item" data-route="ssp-optimizer" href="#ssp-optimizer">
+                  <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="6"/>
+                    <circle cx="12" cy="12" r="2"/>
+                  </svg>
+                  <span class="nav-label">SSP Optimizer</span>
+                  <span class="nav-badge" data-badge="ssp-optimizer" style="display:none;">
+                    <svg class="badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                      <line x1="12" y1="9" x2="12" y2="13"/>
+                      <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span class="badge-count">0</span>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <!-- Footer -->
+          <div class="sidebar-footer">
+            <p>v2.4.0 - Red Volcano</p>
+          </div>
+        </aside>
+
+        <!-- ============ Main Content ============ -->
+        <main class="app-content">
+          <div class="view-container" data-view="chain-verification"></div>
+          <div class="view-container" data-view="duplicate-paths"></div>
+          <div class="view-container" data-view="publisher-density"></div>
+          <div class="view-container" data-view="ssp-optimizer"></div>
+        </main>
+      </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
