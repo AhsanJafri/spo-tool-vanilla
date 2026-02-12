@@ -11,6 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SPO Tool — <?= ucwords(str_replace('-', ' ', $page)) ?></title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/components-compat.css">
     <script>
         tailwind.config = {
             theme: {
