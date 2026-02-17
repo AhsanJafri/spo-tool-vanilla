@@ -50,16 +50,17 @@ class SspChainWalker
      */
     private const MAX_SELLERS_PER_DOMAIN = 10000;
 
-    private ElasticClient $es;
+    /** @var ElasticClient */
+    private $es;
 
     /** @var array<string, array<string, array>|null> sellers.json cache (domain → entries) */
-    private array $sellersJsonCache = [];
+    private $sellersJsonCache = [];
 
     /** @var array<string, true> Visited domains tracker */
-    private array $visitedDomains = [];
+    private $visitedDomains = [];
 
     /** @var array{ads_txt_fetched: int, sellers_json_fetched: int, cache_hits: int, errors: int} */
-    private array $fetchStats = [
+    private $fetchStats = [
         'ads_txt_fetched' => 0,
         'sellers_json_fetched' => 0,
         'cache_hits' => 0,
@@ -67,7 +68,7 @@ class SspChainWalker
     ];
 
     /** @var string[] */
-    private array $errors = [];
+    private $errors = [];
 
     public function __construct(ElasticClient $es)
     {
@@ -234,12 +235,16 @@ class SspChainWalker
         $currentHop = 3;
 
         while ($currentHop <= self::MAX_DOWNSTREAM_HOPS) {
-            $currentItems = array_filter($hopQueue, fn(array $item) => $item['hop'] === $currentHop);
+            $currentItems = array_filter($hopQueue, function (array $item) use ($currentHop) {
+                return $item['hop'] === $currentHop;
+            });
             if (empty($currentItems)) {
                 break;
             }
 
-            $hopQueue = array_values(array_filter($hopQueue, fn(array $item) => $item['hop'] !== $currentHop));
+            $hopQueue = array_values(array_filter($hopQueue, function (array $item) use ($currentHop) {
+                return $item['hop'] !== $currentHop;
+            }));
 
             // Deduplicate by toDomain
             $seenDomains = [];

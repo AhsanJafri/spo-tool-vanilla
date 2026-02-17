@@ -3,129 +3,72 @@
 declare(strict_types=1);
 
 /**
- * SPO Backend — Front Controller
+ * SPO Backend — File-Based API Dispatcher
  *
- * All HTTP requests are routed through this file (via Apache .htaccess
- * or nginx try_files). It handles:
- *   1. Autoloading (Composer PSR-4)
- *   2. CORS headers (frontend runs on a different origin)
- *   3. Route dispatch
- *   4. Global error handling
+ * All requests to /backend/public/api/* are routed through this file.
+ * Path → file mapping is simple and explicit. Each API handler lives
+ * in backend/api/ as a standalone PHP file.
  *
- * This is a vanilla PHP application — no framework. The routing is
- * handled by SPO\Core\Router with a simple regex-based pattern matcher.
+ * Architecture:
+ * - lib/bootstrap.php: autoload, CORS, error handling, helpers
+ * - api/*.php: one file per endpoint, includes bootstrap, calls services
+ * - src/*: service classes (business logic, ES queries)
  */
 
-// ─── Autoloader ──────────────────────────────────────────────────────
-// Composer generates the PSR-4 autoloader from composer.json mappings.
-// SPO\ namespace maps to src/ directory.
+$uri = $_SERVER['REQUEST_URI'] ?? '/';
+$path = parse_url($uri, PHP_URL_PATH) ?: '/';
 
-$autoloader = dirname(__DIR__) . '/vendor/autoload.php';
+// Strip /backend/public prefix
+if (strpos($path, '/backend/public') === 0) {
+    $path = substr($path, strlen('/backend/public'));
+    $path = $path === '' || $path[0] !== '/' ? '/' . $path : $path;
+}
 
-if (!file_exists($autoloader)) {
-    http_response_code(500);
-    header('Content-Type: application/json');
-    echo json_encode([
-        'error' => 'Dependencies not installed. Run: composer install',
-        'code'  => 500,
-    ]);
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+// Path → handler file + optional route params
+$routes = [
+    'GET' => [
+        '/api/health' => ['api/health.php', []],
+        '/api/density' => ['api/density.php', []],
+    ],
+    'POST' => [
+        '/api/chain-walker/trace' => ['api/chain-walker-trace.php', []],
+        '/api/duplicate-paths/analyze' => ['api/duplicate-paths-analyze.php', []],
+        '/api/ssp-optimizer/analyze' => ['api/ssp-optimizer-analyze.php', []],
+        '/api/validation/ads-txt' => ['api/validation-ads-txt.php', []],
+        '/api/validation/sellers-json' => ['api/validation-sellers-json.php', []],
+        '/api/validation/cross-reference' => ['api/validation-cross-reference.php', []],
+        '/api/validation/schain' => ['api/validation-schain.php', []],
+    ],
+];
+
+// Check exact match first
+$routesForMethod = $routes[$method] ?? [];
+if (isset($routesForMethod[$path])) {
+    [$file, $params] = $routesForMethod[$path];
+    $GLOBALS['_route_params'] = $params;
+    require __DIR__ . '/' . $file;
     exit;
 }
 
-require_once $autoloader;
-
-use SPO\Core\Request;
-use SPO\Core\Response;
-use SPO\Core\Router;
-
-// ─── Global Error Handling ───────────────────────────────────────────
-// Convert PHP errors to exceptions so they flow through the same
-// error handling path. Catch everything and return JSON — never
-// leak raw PHP errors to the API consumer.
-
-set_error_handler(function (int $severity, string $message, string $file, int $line): bool {
-    // Don't throw for suppressed errors (@-operator)
-    if (!(error_reporting() & $severity)) {
-        return false;
+// Match dynamic routes (GET with params in path)
+if ($method === 'GET') {
+    // GET /api/density/url/:url
+    if (preg_match('#^/api/density/url/(.+)$#', $path, $m)) {
+        $GLOBALS['_route_params'] = ['url' => urldecode($m[1])];
+        require __DIR__ . '/api/density-url.php';
+        exit;
     }
-    throw new \ErrorException($message, 0, $severity, $file, $line);
-});
-
-set_exception_handler(function (\Throwable $e): void {
-    // Log the full error for debugging (stderr goes to web server error log)
-    error_log(sprintf(
-        "SPO Uncaught Exception: %s in %s:%d\n%s",
-        $e->getMessage(),
-        $e->getFile(),
-        $e->getLine(),
-        $e->getTraceAsString()
-    ));
-
-    // Return a clean JSON error — never expose stack traces to clients
-    $status = ($e->getCode() >= 400 && $e->getCode() < 600) ? $e->getCode() : 500;
-    http_response_code($status);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'error' => $status === 500 ? 'Internal server error' : $e->getMessage(),
-        'code'  => $status,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
-});
-
-// ─── CORS Headers ────────────────────────────────────────────────────
-// The React frontend runs on a different origin (e.g., localhost:3000
-// in dev, or a CDN domain in production). CORS headers allow the
-// browser to make cross-origin requests.
-//
-// In production, restrict Access-Control-Allow-Origin to the actual
-// frontend domain. Using '*' here for development flexibility.
-
-$allowedOrigin = getenv('CORS_ORIGIN') ?: '*';
-
-header("Access-Control-Allow-Origin: {$allowedOrigin}");
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Accept, Authorization');
-header('Access-Control-Max-Age: 86400'); // Cache preflight for 24 hours
-
-// Handle CORS preflight (OPTIONS) requests immediately.
-// Browsers send OPTIONS before any cross-origin POST/PUT/DELETE.
-if (Request::method() === 'OPTIONS') {
-    http_response_code(204);
-    exit;
+    // GET /api/ssp-optimizer/ssp/:ssp
+    if (preg_match('#^/api/ssp-optimizer/ssp/([^/]+)$#', $path, $m)) {
+        $GLOBALS['_route_params'] = ['ssp' => urldecode($m[1])];
+        require __DIR__ . '/api/ssp-optimizer-ssp.php';
+        exit;
+    }
 }
 
-// ─── Built-in Routes ─────────────────────────────────────────────────
-// Health check and meta routes are handled here before the router
-// loads — keeps them fast and dependency-free.
-
-$path = Request::path();
-
-if ($path === '/api/health') {
-    Response::json([
-        'status'  => 'ok',
-        'service' => 'spo-backend',
-        'time'    => gmdate('Y-m-d\TH:i:s\Z'),
-    ]);
-    // exit is called inside Response::json()
-}
-
-// ─── Route Dispatch ──────────────────────────────────────────────────
-
-$router = new Router();
-
-// Load route definitions from config/routes.php.
-// The file returns a closure that registers all feature routes.
-$routeRegistrar = require dirname(__DIR__) . '/config/routes.php';
-$routeRegistrar($router);
-
-// Dispatch the request to the matching route handler.
-// Router returns false if no route matched.
-$dispatched = $router->dispatch(Request::method(), $path);
-
-if (!$dispatched) {
-    // No matching route — return 404 with helpful context
-    Response::error(
-        "Route not found: {$path}",
-        404
-    );
-}
+// 404
+header('Content-Type: application/json; charset=utf-8');
+http_response_code(404);
+echo json_encode(['error' => "Route not found: {$path}", 'code' => 404], JSON_UNESCAPED_UNICODE);

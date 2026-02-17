@@ -65,7 +65,8 @@ class HopTraversal
      */
     private const MAX_SELLERS_PER_SSP = 10000;
 
-    private ElasticClient $es;
+    /** @var ElasticClient */
+    private $es;
 
     /**
      * Cache of sellers.json entries keyed by SSP domain.
@@ -76,7 +77,7 @@ class HopTraversal
      *
      * @var array<string, array<string, array>|null>
      */
-    private array $sellersJsonCache = [];
+    private $sellersJsonCache = [];
 
     /**
      * Set of domains already visited to prevent infinite loops.
@@ -84,14 +85,14 @@ class HopTraversal
      *
      * @var array<string, true>
      */
-    private array $visitedDomains = [];
+    private $visitedDomains = [];
 
     /**
      * Stats tracking for the trace operation.
      *
      * @var array{ads_txt_fetched: int, sellers_json_fetched: int, cache_hits: int, errors: int}
      */
-    private array $fetchStats = [
+    private $fetchStats = [
         'ads_txt_fetched' => 0,
         'sellers_json_fetched' => 0,
         'cache_hits' => 0,
@@ -99,7 +100,7 @@ class HopTraversal
     ];
 
     /** @var string[] Error messages encountered during traversal */
-    private array $errors = [];
+    private $errors = [];
 
     public function __construct(ElasticClient $es)
     {
@@ -302,13 +303,17 @@ class HopTraversal
 
         while ($currentHop <= self::MAX_HOPS) {
             // Get all queue items for the current hop level
-            $currentItems = array_filter($hopQueue, fn(array $item) => $item['hop'] === $currentHop);
+            $currentItems = array_filter($hopQueue, function (array $item) use ($currentHop) {
+                return $item['hop'] === $currentHop;
+            });
             if (empty($currentItems)) {
                 break;
             }
 
             // Remove current items from queue (keep future hops)
-            $hopQueue = array_filter($hopQueue, fn(array $item) => $item['hop'] !== $currentHop);
+            $hopQueue = array_filter($hopQueue, function (array $item) use ($currentHop) {
+                return $item['hop'] !== $currentHop;
+            });
             $hopQueue = array_values($hopQueue);
 
             // Deduplicate by toDomain — we only need to fetch sellers.json

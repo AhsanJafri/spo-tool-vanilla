@@ -39,7 +39,8 @@ class CoverageAnalyzer
     /** Maximum publishers per ES multi-search batch */
     private const BATCH_SIZE = 100;
 
-    private ElasticClient $es;
+    /** @var ElasticClient */
+    private $es;
 
     public function __construct()
     {

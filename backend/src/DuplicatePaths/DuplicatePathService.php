@@ -44,10 +44,14 @@ use SPO\Core\ElasticClient;
  */
 class DuplicatePathService
 {
-    private ElasticClient $es;
-    private PathEnumerator $enumerator;
-    private SeverityClassifier $classifier;
-    private FaultAnalyzer $faultAnalyzer;
+    /** @var ElasticClient */
+    private $es;
+    /** @var PathEnumerator */
+    private $enumerator;
+    /** @var SeverityClassifier */
+    private $classifier;
+    /** @var FaultAnalyzer */
+    private $faultAnalyzer;
 
     /**
      * SSP domain aliases — mergers/rebrands that should be treated as the same entity.
@@ -446,7 +450,9 @@ class DuplicatePathService
 
         foreach ($paths as $pathEntry) {
             $pathDomains = array_map(
-                fn(array $hop) => $hop['domain'],
+                function (array $hop) {
+                    return $hop['domain'];
+                },
                 $pathEntry['path']
             );
 
@@ -608,7 +614,7 @@ class DuplicatePathService
         $domain = (string) preg_replace('#^https?://#', '', $domain);
         $domain = explode('/', $domain)[0];
 
-        if (str_starts_with($domain, 'www.')) {
+        if (strpos($domain, 'www.') === 0) {
             $domain = substr($domain, 4);
         }
 

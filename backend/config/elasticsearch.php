@@ -14,8 +14,9 @@ declare(strict_types=1);
  */
 
 return [
-    // ES host — default to localhost for local development
-    'host' => getenv('ES_HOST') ?: '127.0.0.1',
+    // ES host — no port here; ElasticClient builds URL as scheme://host:port
+    // (Unlike setHosts(['10.135.229.231:9200']), we use host + port separately.)
+    'host' => getenv('ES_HOST') ?: '10.135.229.231',
 
     // ES port — standard Elasticsearch HTTP port
     'port' => (int) (getenv('ES_PORT') ?: 9200),
@@ -47,5 +48,6 @@ return [
         'ads_txt'      => 'ads_txt_entries',
         'sellers_json' => 'sellers_json_entries',
         'domains'      => 'domains',
+        'density'      => 'density', // spo_density (prefix + _ + density)
     ],
 ];

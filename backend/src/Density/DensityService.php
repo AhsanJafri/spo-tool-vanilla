@@ -7,59 +7,140 @@ namespace SPO\Density;
 use SPO\Core\ElasticClient;
 
 /**
- * Density Scoring Service
+ * Density Data Service
  *
- * Orchestrates single-domain and batch scoring by wiring together the
- * MetricsExtractor (data from ES), ScoringEngine (algorithm), and
- * BatchProcessor (efficient multi-domain queries).
- *
- * This service is the single entry point that DensityController calls.
- * It keeps the controller thin (HTTP concerns only) and the individual
- * components focused (extraction, scoring, batching).
+ * Queries the spo_density index (ES index/alias: spo_density) and returns
+ * density score data for the frontend. Documents follow the mapping:
+ * density_score, num_of_direct, num_of_reseller, direct_perc, unique_sellers,
+ * num_of_ads_lines, volume_score, reseller_score, ssp_spread_score,
+ * direct_publisher, reseller_publisher, url.
  */
 class DensityService
 {
-    private MetricsExtractor $extractor;
-    private ScoringEngine $engine;
-    private BatchProcessor $batchProcessor;
+    /** @var ElasticClient */
+    private $es;
 
     public function __construct(ElasticClient $es)
     {
-        $this->extractor      = new MetricsExtractor($es);
-        $this->engine          = new ScoringEngine();
-        $this->batchProcessor  = new BatchProcessor($es, $this->extractor, $this->engine);
+        $this->es = $es;
     }
 
     /**
-     * Score a single publisher domain.
+     * Fetch density records with pagination.
      *
-     * Extracts metrics from ES, runs the scoring algorithm, and returns
-     * the complete DensityScore object matching the frontend contract.
-     *
-     * @param string $domain Normalized publisher domain
-     * @return array{domain: string, score: int, tier: string, metrics: array}
+     * @param int $page Page number (1-based)
+     * @param int $perPage Items per page
+     * @param string|null $url Optional filter by url (keyword match)
+     * @return array{items: array, total: int}
      */
-    public function scoreDomain(string $domain): array
+    public function getRecords(int $page, int $perPage, ?string $url = null): array
     {
-        $metrics = $this->extractor->extractForDomain($domain);
-        return $this->engine->score($metrics, $domain);
+        $offset = ($page - 1) * $perPage;
+
+        $query = ['match_all' => (object) []];
+
+        if ($url !== null && $url !== '') {
+            $query = ElasticClient::termQuery('url', $url);
+        }
+
+        $body = [
+            'query' => $query,
+            'from'  => $offset,
+            'size'  => $perPage,
+            'sort'  => [['density_score' => ['order' => 'desc']]],
+        ];
+
+        $response = $this->es->search('density', $body, null);
+        $items    = ElasticClient::extractHits($response);
+        $total    = ElasticClient::extractTotal($response);
+
+        return [
+            'items' => $items,
+            'total' => $total,
+        ];
     }
 
     /**
-     * Score multiple publisher domains in an efficient batch.
+     * Search unique URLs matching a prefix (for autocomplete).
      *
-     * Uses ES _msearch to minimize HTTP round-trips. Domains are processed
-     * in chunks of 50, and each domain gets an individual result (success
-     * or error) so the frontend can show partial results.
-     *
-     * @param array<string> $domains List of normalized publisher domains
-     * @return array{
-     *   results: array<int, array{domain: string, status: string, score?: array, error?: string}>,
-     *   summary: array{total: int, success: int, errors: int, avgScore: int}
-     * }
+     * @param string $q Search prefix (min 2 chars)
+     * @param int $limit Max URLs to return
+     * @return array<string> Unique URLs matching the prefix
      */
-    public function scoreBatch(array $domains): array
+    public function searchUrls(string $q, int $limit = 25): array
     {
-        return $this->batchProcessor->processBatch($domains);
+        $q = trim($q);
+        if ($q === '' || strlen($q) < 2) {
+            return [];
+        }
+
+        $body = [
+            'query' => [
+                'prefix' => ['url' => ['value' => strtolower($q)]],
+            ],
+            'size'  => 10,
+            '_source' => ['url'],
+            'sort'  => [['density_score' => ['order' => 'desc']]],
+        ];
+
+        $response = $this->es->search('density', $body, 100);
+        $hits     = ElasticClient::extractHits($response);
+        $urls     = [];
+        $seen     = [];
+
+        foreach ($hits as $doc) {
+            $u = $doc['url'] ?? '';
+            if ($u !== '' && !isset($seen[$u])) {
+                $seen[$u] = true;
+                $urls[]   = $u;
+                if (count($urls) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $urls;
+    }
+
+    /**
+     * Fetch a single density record by URL.
+     *
+     * @param string $url URL to look up
+     * @return array|null Document or null if not found
+     */
+    public function getByUrl(string $url): ?array
+    {
+        $response = $this->es->search('density', [
+            'query' => ElasticClient::termQuery('url', $url),
+            'size'  => 1,
+        ], 1);
+
+        $items = ElasticClient::extractHits($response);
+        return $items[0] ?? null;
+    }
+
+    /**
+     * Fetch density records for multiple URLs in one query.
+     *
+     * @param array<string> $urls URLs/domains to look up (deduplicated, max 10k)
+     * @return array<int, array> Array of records (order matches input where found)
+     */
+    public function getByUrls(array $urls): array
+    {
+        $urls = array_values(array_unique(array_filter(array_map('trim', $urls))));
+        if (empty($urls)) {
+            return [];
+        }
+
+        $urls = array_slice($urls, 0, 1000);
+
+        $body = [
+            'query' => ElasticClient::termsQuery('url', $urls),
+            'size'  => count($urls),
+            'sort'  => [['density_score' => ['order' => 'desc']]],
+        ];
+
+        $response = $this->es->search('density', $body, count($urls));
+        return ElasticClient::extractHits($response);
     }
 }

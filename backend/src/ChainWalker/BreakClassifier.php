@@ -346,24 +346,22 @@ class BreakClassifier
      */
     public static function breakTypeToEdgeStatus(string $breakType): string
     {
-        return match ($breakType) {
-            self::VALID => self::STATUS_VALID,
-
-            // Red — these are concrete problems: the data is missing or the chain is broken
-            self::MISSING_IN_SELLERS_JSON,
-            self::MISSING_IN_ADS_TXT,
-            self::CHAIN_BROKEN => self::STATUS_ISSUE,
-
-            // Orange — the data exists but something doesn't align
-            self::RELATIONSHIP_MISMATCH,
-            self::DOMAIN_MISMATCH,
-            self::CONFIDENTIAL => self::STATUS_WARNING,
-
-            // Yellow — can't verify because external data unavailable
-            self::SELLERS_JSON_UNAVAILABLE => self::STATUS_UNVERIFIED,
-
-            default => self::STATUS_UNVERIFIED,
-        };
+        switch ($breakType) {
+            case self::VALID:
+                return self::STATUS_VALID;
+            case self::MISSING_IN_SELLERS_JSON:
+            case self::MISSING_IN_ADS_TXT:
+            case self::CHAIN_BROKEN:
+                return self::STATUS_ISSUE;
+            case self::RELATIONSHIP_MISMATCH:
+            case self::DOMAIN_MISMATCH:
+            case self::CONFIDENTIAL:
+                return self::STATUS_WARNING;
+            case self::SELLERS_JSON_UNAVAILABLE:
+                return self::STATUS_UNVERIFIED;
+            default:
+                return self::STATUS_UNVERIFIED;
+        }
     }
 
     /**
@@ -377,11 +375,14 @@ class BreakClassifier
      */
     public static function getSeverity(string $edgeStatus): string
     {
-        return match ($edgeStatus) {
-            self::STATUS_ISSUE => self::SEVERITY_CRITICAL,
-            self::STATUS_WARNING => self::SEVERITY_WARNING,
-            default => self::SEVERITY_INFO,
-        };
+        switch ($edgeStatus) {
+            case self::STATUS_ISSUE:
+                return self::SEVERITY_CRITICAL;
+            case self::STATUS_WARNING:
+                return self::SEVERITY_WARNING;
+            default:
+                return self::SEVERITY_INFO;
+        }
     }
 
     /**
@@ -483,12 +484,17 @@ class BreakClassifier
      */
     public static function edgeStatusToColor(string $edgeStatus): string
     {
-        return match ($edgeStatus) {
-            self::STATUS_VALID => 'green',
-            self::STATUS_UNVERIFIED => 'yellow',
-            self::STATUS_WARNING => 'orange',
-            self::STATUS_ISSUE => 'red',
-            default => 'yellow',
-        };
+        switch ($edgeStatus) {
+            case self::STATUS_VALID:
+                return 'green';
+            case self::STATUS_UNVERIFIED:
+                return 'yellow';
+            case self::STATUS_WARNING:
+                return 'orange';
+            case self::STATUS_ISSUE:
+                return 'red';
+            default:
+                return 'yellow';
+        }
     }
 }

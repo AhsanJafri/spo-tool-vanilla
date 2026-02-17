@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace SPO\Core;
 
-use Elastic\Elasticsearch\Client;
-use Elastic\Elasticsearch\ClientBuilder;
-use Elastic\Elasticsearch\Exception\ClientResponseException;
-use Elastic\Elasticsearch\Exception\ServerResponseException;
+use Elasticsearch\Client;
+use Elasticsearch\ClientBuilder;
+use Elasticsearch\Common\Exceptions\ClientErrorResponseException;
+use Elasticsearch\Common\Exceptions\Missing404Exception;
+use Elasticsearch\Common\Exceptions\ServerErrorResponseException;
 use Generator;
 
 /**
@@ -28,13 +29,13 @@ use Generator;
 class ElasticClient
 {
     /** @var self|null Singleton instance */
-    private static ?self $instance = null;
+    private static $instance = null;
 
     /** @var Client The official Elasticsearch PHP client */
-    private Client $client;
+    private $client;
 
     /** @var array<string, mixed> Loaded configuration from config/elasticsearch.php */
-    private array $config;
+    private $config;
 
     /**
      * Private constructor — use getInstance() instead.
@@ -166,15 +167,14 @@ class ElasticClient
         }
 
         try {
-            $response = $this->client->search($params);
-            return $response->asArray();
-        } catch (ClientResponseException $e) {
+            return $this->client->search($params);
+        } catch (ClientErrorResponseException $e) {
             throw new \RuntimeException(
                 "Elasticsearch search failed (client error): " . $e->getMessage(),
                 $e->getCode(),
                 $e
             );
-        } catch (ServerResponseException $e) {
+        } catch (ServerErrorResponseException $e) {
             throw new \RuntimeException(
                 "Elasticsearch search failed (server error): " . $e->getMessage(),
                 $e->getCode(),
@@ -199,14 +199,19 @@ class ElasticClient
                 'id'    => $id,
             ]);
 
-            $doc = $response->asArray();
-            // Merge _id into _source for convenience — callers don't
-            // need to handle ES envelope structure.
+            // ES 7.x client returns array directly
+            $doc = $response;
             $source = $doc['_source'] ?? [];
             $source['_id'] = $doc['_id'];
 
             return $source;
-        } catch (ClientResponseException $e) {
+        } catch (Missing404Exception $e) {
+            throw new \RuntimeException(
+                "Document not found: {$index}/{$id}",
+                404,
+                $e
+            );
+        } catch (ClientErrorResponseException $e) {
             if ($e->getCode() === 404) {
                 throw new \RuntimeException(
                     "Document not found: {$index}/{$id}",
@@ -238,7 +243,9 @@ class ElasticClient
             return [];
         }
 
-        $docs = array_map(fn(string $id) => ['_id' => $id], $ids);
+        $docs = array_map(function ($id) {
+            return ['_id' => $id];
+        }, $ids);
 
         try {
             $response = $this->client->mget([
@@ -247,7 +254,8 @@ class ElasticClient
             ]);
 
             $results = [];
-            foreach ($response->asArray()['docs'] ?? [] as $doc) {
+            $docs = $response['docs'] ?? [];
+            foreach ($docs as $doc) {
                 if (($doc['found'] ?? false) === true) {
                     $source = $doc['_source'] ?? [];
                     $source['_id'] = $doc['_id'];
@@ -256,7 +264,13 @@ class ElasticClient
             }
 
             return $results;
-        } catch (ClientResponseException | ServerResponseException $e) {
+        } catch (ClientErrorResponseException $e) {
+            throw new \RuntimeException(
+                "Elasticsearch mget failed: " . $e->getMessage(),
+                $e->getCode(),
+                $e
+            );
+        } catch (ServerErrorResponseException $e) {
             throw new \RuntimeException(
                 "Elasticsearch mget failed: " . $e->getMessage(),
                 $e->getCode(),
@@ -287,8 +301,15 @@ class ElasticClient
 
         try {
             $response = $this->client->count($params);
-            return (int) ($response->asArray()['count'] ?? 0);
-        } catch (ClientResponseException | ServerResponseException $e) {
+            $data = $response;
+            return (int) ($data['count'] ?? 0);
+        } catch (ClientErrorResponseException $e) {
+            throw new \RuntimeException(
+                "Elasticsearch count failed: " . $e->getMessage(),
+                $e->getCode(),
+                $e
+            );
+        } catch (ServerErrorResponseException $e) {
             throw new \RuntimeException(
                 "Elasticsearch count failed: " . $e->getMessage(),
                 $e->getCode(),
@@ -329,7 +350,7 @@ class ElasticClient
                 'scroll' => $scrollTimeout,
             ]);
 
-            $data     = $response->asArray();
+            $data     = $response;
             $scrollId = $data['_scroll_id'] ?? null;
             $hits     = $data['hits']['hits'] ?? [];
 
@@ -347,7 +368,7 @@ class ElasticClient
                     'scroll'    => $scrollTimeout,
                 ]);
 
-                $data     = $response->asArray();
+                $data     = $response;
                 $scrollId = $data['_scroll_id'] ?? null;
                 $hits     = $data['hits']['hits'] ?? [];
 
@@ -362,11 +383,21 @@ class ElasticClient
             if ($scrollId !== null) {
                 try {
                     $this->client->clearScroll(['scroll_id' => $scrollId]);
-                } catch (\Throwable) {
-                    // Scroll context may have already expired — safe to ignore
+                } catch (\Throwable $e) {
+                    throw new \RuntimeException(
+                        "Elasticsearch scroll cleanup failed: " . $e->getMessage(),
+                        $e->getCode(),
+                        $e
+                    );
                 }
             }
-        } catch (ClientResponseException | ServerResponseException $e) {
+        } catch (ClientErrorResponseException $e) {
+            throw new \RuntimeException(
+                "Elasticsearch scroll failed: " . $e->getMessage(),
+                $e->getCode(),
+                $e
+            );
+        } catch (ServerErrorResponseException $e) {
             throw new \RuntimeException(
                 "Elasticsearch scroll failed: " . $e->getMessage(),
                 $e->getCode(),
@@ -395,8 +426,14 @@ class ElasticClient
                 'body' => $operations,
             ]);
 
-            return $response->asArray();
-        } catch (ClientResponseException | ServerResponseException $e) {
+            return $response;
+        } catch (ClientErrorResponseException $e) {
+            throw new \RuntimeException(
+                "Elasticsearch bulk operation failed: " . $e->getMessage(),
+                $e->getCode(),
+                $e
+            );
+        } catch (ServerErrorResponseException $e) {
             throw new \RuntimeException(
                 "Elasticsearch bulk operation failed: " . $e->getMessage(),
                 $e->getCode(),
@@ -423,7 +460,7 @@ class ElasticClient
      * @param string|int|bool $value Exact value to match
      * @return array<string, mixed> ES term query clause
      */
-    public static function termQuery(string $field, string|int|bool $value): array
+    public static function termQuery(string $field, $value): array
     {
         return ['term' => [$field => $value]];
     }
@@ -474,12 +511,8 @@ class ElasticClient
      * @param int $size Max results
      * @return array<string, mixed> ES search response
      */
-    public function searchByField(
-        string $index,
-        string $field,
-        string|int|bool $value,
-        int $size = 1000
-    ): array {
+    public function searchByField(string $index, string $field, $value, int $size = 1000): array
+    {
         return $this->search($index, [
             'query' => self::termQuery($field, $value),
         ], $size);
@@ -544,14 +577,15 @@ class ElasticClient
 class BoolQueryBuilder
 {
     /** @var array<string, array<int, array<string, mixed>>> */
-    private array $clauses = [
+    private $clauses = [
         'must'     => [],
         'filter'   => [],
         'should'   => [],
         'must_not' => [],
     ];
 
-    private int $minimumShouldMatch = 0;
+    /** @var int */
+    private $minimumShouldMatch = 0;
 
     /**
      * Add a must clause (participates in scoring).

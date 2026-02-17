@@ -17,7 +17,8 @@ use SPO\Core\ElasticClient;
  */
 class AdsTxtValidator
 {
-    private ElasticClient $es;
+    /** @var ElasticClient */
+    private $es;
 
     public function __construct(ElasticClient $es)
     {

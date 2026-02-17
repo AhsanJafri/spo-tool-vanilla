@@ -46,7 +46,8 @@ class PathEnumerator
      *   Publisher → SSP → Intermediary → SSP (3 hops)
      * A depth of 6 catches all legitimate paths while bounding compute time.
      */
-    private int $maxDepth;
+    /** @var int */
+    private $maxDepth;
 
     /**
      * Maximum total paths to enumerate before stopping.
@@ -55,7 +56,8 @@ class PathEnumerator
      * (e.g., 60+ SSPs each with 500+ sellers). Without a cap, path
      * enumeration could produce millions of paths and exhaust memory.
      */
-    private int $maxPaths;
+    /** @var int */
+    private $maxPaths;
 
     /**
      * @param int $maxDepth Maximum hops from source (default 6)
@@ -250,6 +252,8 @@ class PathEnumerator
      */
     public function filterDuplicates(array $grouped): array
     {
-        return array_filter($grouped, fn(array $paths) => count($paths) >= 2);
+        return array_filter($grouped, function (array $paths) {
+            return count($paths) >= 2;
+        });
     }
 }

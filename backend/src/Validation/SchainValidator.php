@@ -19,7 +19,8 @@ use SPO\Core\ElasticClient;
  */
 class SchainValidator
 {
-    private ElasticClient $es;
+    /** @var ElasticClient */
+    private $es;
 
     public function __construct(ElasticClient $es)
     {

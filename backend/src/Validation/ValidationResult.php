@@ -16,41 +16,41 @@ namespace SPO\Validation;
  */
 class ValidationResult
 {
-    /** Domain or identifier being validated */
-    public string $domain;
+    /** @var string Domain or identifier being validated */
+    public $domain;
 
-    /** Whether the validated data is fully compliant (no errors) */
-    public bool $valid;
+    /** @var bool Whether the validated data is fully compliant (no errors) */
+    public $valid;
 
     /**
      * Specification violations.
      * Each item: ['field' => string, 'message' => string, 'severity' => string, 'specRef' => string]
      * @var array<int, array{field: string, message: string, severity: string, specRef: string}>
      */
-    public array $errors = [];
+    public $errors = [];
 
     /**
      * Non-blocking quality issues.
      * Each item: ['field' => string, 'message' => string, 'severity' => string, 'specRef' => string]
      * @var array<int, array{field: string, message: string, severity: string, specRef: string}>
      */
-    public array $warnings = [];
+    public $warnings = [];
 
     /**
      * Informational observations.
      * Each item: ['field' => string, 'message' => string]
      * @var array<int, array{field: string, message: string}>
      */
-    public array $info = [];
+    public $info = [];
 
-    /** Number of entries validated */
-    public int $entryCount = 0;
+    /** @var int Number of entries validated */
+    public $entryCount = 0;
 
-    /** IAB specification version used for validation */
-    public string $specVersion;
+    /** @var string IAB specification version used for validation */
+    public $specVersion;
 
-    /** ISO 8601 timestamp of when validation was performed */
-    public string $validatedAt;
+    /** @var string ISO 8601 timestamp of when validation was performed */
+    public $validatedAt;
 
     public function __construct(string $domain, string $specVersion)
     {

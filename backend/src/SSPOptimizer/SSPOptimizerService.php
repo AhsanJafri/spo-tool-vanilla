@@ -27,9 +27,12 @@ namespace SPO\SSPOptimizer;
  */
 class SSPOptimizerService
 {
-    private CoverageAnalyzer $coverageAnalyzer;
-    private RankingEngine $rankingEngine;
-    private RecommendationEngine $recommendationEngine;
+    /** @var CoverageAnalyzer */
+    private $coverageAnalyzer;
+    /** @var RankingEngine */
+    private $rankingEngine;
+    /** @var RecommendationEngine */
+    private $recommendationEngine;
 
     public function __construct()
     {

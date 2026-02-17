@@ -60,9 +60,12 @@ $geoOptions = [
 
         <!-- Tab Panels -->
         <div id="panel-search" class="density-panel hidden flex items-center gap-3" data-tab-panel="search">
-            <input id="density-search-input" type="text"
-                   class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                   placeholder="Enter domain (e.g., cnn.com)" />
+            <div class="relative flex-1">
+                <input id="density-search-input" type="text"
+                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                       placeholder="Enter domain (e.g., cnn.com)" autocomplete="off" />
+                <div id="density-search-dropdown" class="hidden absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto"></div>
+            </div>
             <button id="density-search-btn"
                     class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
                 Analyze
